@@ -1,0 +1,75 @@
+<script>
+// Sidebar navigation
+function showPage(pageId, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + pageId).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('page-title').innerText = el.innerText;
+}
+
+// Theme toggle
+function toggleTheme() {
+  document.documentElement.dataset.theme =
+    document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+}
+
+// Chat AI
+async function sendChat(prompt) {
+  const chatMessages = document.getElementById('chatMessages');
+  const userMsg = document.createElement('div');
+  userMsg.className = 'msg msg-user';
+  userMsg.textContent = prompt;
+  chatMessages.appendChild(userMsg);
+
+  const aiMsg = document.createElement('div');
+  aiMsg.className = 'msg msg-ai';
+  aiMsg.innerHTML = '<div class="ai-label">🤖 AI Assistant</div>Loading...';
+  chatMessages.appendChild(aiMsg);
+
+  try {
+    const res = await fetch('/api/proxy', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({prompt})
+    });
+    const data = await res.json();
+    aiMsg.innerHTML = '<div class="ai-label">🤖 AI Assistant</div>' + (data.text || 'No response');
+  } catch (err) {
+    aiMsg.innerHTML = '<div class="ai-label">🤖 AI Assistant</div>Error fetching response';
+    console.error(err);
+  }
+
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+// Example for keyword search page
+async function runKeywordSearch() {
+  const input = document.getElementById('kwInput').value;
+  const table = document.getElementById('kwTable');
+  table.innerHTML = '<tr><td colspan="7">Loading...</td></tr>';
+
+  try {
+    const res = await fetch('/api/proxy', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({prompt: 'Analyze keyword: ' + input})
+    });
+    const data = await res.json();
+    table.innerHTML = '';
+    data.keywords.forEach(k => {
+      const row = document.createElement('tr');
+      row.innerHTML = `<td>${k.keyword}</td><td>${k.vol}</td><td>${k.difficulty}</td><td>${k.cpc}</td><td>${k.intent}</td><td>${k.competition}</td><td>${k.opportunity}</td>`;
+      table.appendChild(row);
+    });
+  } catch (err) {
+    table.innerHTML = '<tr><td colspan="7">Error loading keywords</td></tr>';
+    console.error(err);
+  }
+}
+
+// Chat chip click
+function sendChip(el) {
+  sendChat(el.textContent);
+}
+</script>
